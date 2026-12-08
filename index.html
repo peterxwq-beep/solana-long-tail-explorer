@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solana Long Tail Explorer — discover the ecosystem beyond SOL</title>
+<meta name="description" content="Browse, search and watch Solana-ecosystem tokens with live CoinGecko market data. Find hidden gems: small caps with real momentum.">
+<style>
+:root{
+  --bg:#0a0d17; --bg2:#0f1322; --card:#141a2e; --card2:#1a2140; --line:#232c4d;
+  --text:#eef1ff; --muted:#93a0c4; --faint:#5f6c94;
+  --green:#2ee6a8; --red:#ff6b81; --accent:#8b7cff; --accent2:#22d3ee; --amber:#ffc857;
+  --radius:16px; --shadow:0 10px 34px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(1100px 520px at 85% -10%,rgba(139,124,255,.20),transparent 60%),
+  radial-gradient(900px 480px at -10% 0%,rgba(34,211,238,.14),transparent 55%),var(--bg);
+  color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 70px}
+
+/* header */
+header{padding:38px 0 8px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between}
+.brand h1{font-size:clamp(28px,4.4vw,44px);letter-spacing:-.02em;line-height:1.08}
+.brand h1 .grad{background:linear-gradient(92deg,var(--accent2),var(--accent) 55%,#e879f9);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{color:var(--muted);max-width:620px;margin-top:8px}
+.head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(20,26,46,.75);font-size:13px;color:var(--muted)}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.badge.sample .dot{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;
+  padding:9px 16px;transition:.15s}
+.btn:hover{border-color:var(--accent);background:var(--card2)}
+.btn.primary{background:linear-gradient(92deg,#6d5cff,#9333ea);border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.12)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:26px 0 6px}
+.stat{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:var(--radius);padding:16px 18px}
+.stat .k{color:var(--faint);font-size:12px;text-transform:uppercase;letter-spacing:.09em}
+.stat .v{font-size:25px;font-weight:700;margin-top:4px;letter-spacing:-.01em}
+.stat .s{color:var(--muted);font-size:13px}
+
+/* controls */
+.controls{position:sticky;top:0;z-index:30;padding:16px 0 12px;margin-top:10px;
+  background:linear-gradient(180deg,var(--bg) 72%,transparent)}
+.controls .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:9px;background:var(--card);
+  border:1px solid var(--line);border-radius:13px;padding:0 14px}
+.search:focus-within{border-color:var(--accent)}
+.search input{flex:1;background:none;border:none;outline:none;color:var(--text);padding:12px 0;font:inherit}
+.search input::placeholder{color:var(--faint)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:9px 16px;transition:.15s}
+.tab:hover{color:var(--text)}
+.tab.active{background:linear-gradient(92deg,#6d5cff,#9333ea);color:#fff;border-color:transparent;font-weight:600}
+select{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 12px;font:inherit}
+.toggle{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--accent);width:17px;height:17px;cursor:pointer}
+.resultline{color:var(--faint);font-size:13px;margin-top:10px}
+
+/* grid + cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:16px;margin-top:14px}
+.card{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:var(--radius);padding:18px;cursor:pointer;transition:.16s;position:relative}
+.card:hover{transform:translateY(-3px);border-color:#3a4780;box-shadow:var(--shadow)}
+.card .top{display:flex;align-items:center;gap:11px}
+.card img.icon{width:38px;height:38px;border-radius:50%;background:#fff2;object-fit:cover}
+.card .name{font-weight:700;line-height:1.2}
+.card .sym{color:var(--faint);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+.rank{margin-left:auto;margin-right:26px;color:var(--faint);font-size:12px;border:1px solid var(--line);
+  padding:2px 8px;border-radius:999px;white-space:nowrap}
+.iconwrap{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(140deg,#2a3560,#1a2140);color:var(--accent2);font-weight:800;font-size:16px;overflow:hidden}
+.iconwrap img{width:100%;height:100%;object-fit:cover}
+.star{position:absolute;top:12px;right:12px;background:none;border:none;font-size:19px;color:var(--faint);
+  line-height:1;padding:4px}
+.star.on{color:var(--amber)}
+.card .price{font-size:23px;font-weight:750;margin-top:14px;letter-spacing:-.01em}
+.changes{display:flex;gap:14px;margin-top:3px;font-size:13.5px}
+.changes span b{font-weight:650}
+.up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--muted)}
+.card canvas{width:100%;height:52px;margin-top:12px;display:block}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:10px;
+  border-top:1px dashed var(--line);padding-top:10px}
+.gemtag{display:inline-block;margin-top:10px;font-size:12px;font-weight:650;color:#0a0d17;
+  background:linear-gradient(92deg,var(--amber),#ff9d5c);border-radius:999px;padding:3px 10px}
+
+/* skeleton / states */
+.skel{border-radius:var(--radius);border:1px solid var(--line);height:216px;
+  background:linear-gradient(100deg,var(--card) 40%,var(--card2) 50%,var(--card) 60%);
+  background-size:200% 100%;animation:sh 1.25s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:64px 20px;
+  border:1px dashed var(--line);border-radius:var(--radius)}
+.empty .big{font-size:34px;margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:#1d2547;border:1px solid #3a4780;color:var(--text);padding:12px 20px;border-radius:13px;
+  box-shadow:var(--shadow);transition:.25s;z-index:90;max-width:92vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(4,6,14,.72);backdrop-filter:blur(5px);
+  display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+.overlay.open{display:flex}
+.modal{background:linear-gradient(165deg,#1a2142,#121830);border:1px solid #33407a;border-radius:22px;
+  max-width:680px;width:100%;max-height:92vh;overflow:auto;padding:28px;box-shadow:var(--shadow)}
+.modal .mhead{display:flex;align-items:center;gap:14px}
+.modal img.icon{width:52px;height:52px;border-radius:50%}
+.modal h2{font-size:25px;line-height:1.15}
+.modal .close{margin-left:auto;background:var(--card);border:1px solid var(--line);color:var(--text);
+  width:38px;height:38px;border-radius:12px;font-size:17px}
+.modal .bigprice{font-size:36px;font-weight:800;margin-top:16px;letter-spacing:-.02em}
+.modal canvas{width:100%;height:150px;margin-top:14px;display:block}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.kv>div{background:rgba(10,13,23,.45);border:1px solid var(--line);border-radius:13px;padding:12px 14px}
+.modal .iconwrap{width:52px;height:52px;font-size:22px}
+.kv .k{color:var(--faint);font-size:12px;text-transform:uppercase;letter-spacing:.07em}
+.kv .v{font-weight:700;margin-top:3px;word-break:break-all}
+.modal .links{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.addr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+
+/* settings */
+.settings{display:none;margin-top:14px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:18px}
+.settings.open{display:block}
+.settings h3{margin-bottom:6px}
+.settings p{color:var(--muted);font-size:14px;max-width:760px}
+.settings .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}
+.settings input{flex:1 1 320px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  color:var(--text);padding:11px 14px;font:inherit;outline:none}
+.settings input:focus{border-color:var(--accent)}
+
+footer{margin-top:54px;color:var(--faint);font-size:13px;border-top:1px solid var(--line);padding-top:20px;
+  display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-between}
+@media(max-width:640px){.modal{padding:20px}.brand p{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Solana <span class="grad">Long Tail</span> Explorer</h1>
+      <p>Everyone knows SOL. The interesting stuff lives in the long tail — hundreds of
+         Solana-ecosystem tokens most people never see. Browse them, spot small caps with
+         real momentum, and build your watchlist. Market data by CoinGecko.</p>
+    </div>
+    <div class="head-actions">
+      <span class="badge" id="dataBadge"><span class="dot"></span><span id="dataBadgeText">Loading…</span></span>
+      <button class="btn" id="refreshBtn" title="Fetch fresh market data">↻ Refresh</button>
+      <button class="btn" id="settingsBtn" title="CoinGecko API key settings">⚙ API key</button>
+    </div>
+  </header>
+
+  <section class="settings" id="settingsPanel">
+    <h3>CoinGecko API key (optional)</h3>
+    <p>The app works without a key using CoinGecko's public endpoints, but a free
+       <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko Demo API key</a>
+       raises rate limits and keeps data live. Your key is stored only in this browser
+       (localStorage) and sent as the <code>x-cg-demo-api-key</code> header. Never shared, never hardcoded.</p>
+    <div class="row">
+      <input type="password" id="apiKeyInput" placeholder="CG-xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+      <button class="btn primary" id="saveKeyBtn">Save &amp; reload data</button>
+      <button class="btn" id="clearKeyBtn">Remove key</button>
+    </div>
+  </section>
+
+  <section class="stats" id="statsBar"></section>
+
+  <div class="controls">
+    <div class="row">
+      <label class="search">🔎<input id="searchInput" type="search" placeholder="Search name or symbol — try “jup”, “pyth”, “render”…"></label>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-view="all">All tokens</button>
+        <button class="tab" data-view="gems">💎 Hidden gems</button>
+        <button class="tab" data-view="gainers">🚀 Top gainers</button>
+        <button class="tab" data-view="watch">★ Watchlist</button>
+      </div>
+      <select id="sortSel" title="Sort">
+        <option value="mcap">Sort: Market cap</option>
+        <option value="gain24">Sort: 24h gain</option>
+        <option value="gain7">Sort: 7d gain</option>
+        <option value="volume">Sort: Volume</option>
+        <option value="name">Sort: Name</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="hideStable" checked> Hide stablecoins</label>
+    </div>
+    <div class="resultline" id="resultLine"></div>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <footer>
+    <span>Data: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> API ·
+      category <code>solana-ecosystem</code>. Not financial advice — DYOR.</span>
+    <span id="updatedAt"></span>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="sample-data.js"></script>
+<script>
+"use strict";
+/* Solana Long Tail Explorer
+   Primary data source: CoinGecko API v3
+     GET /coins/markets?vs_currency=usd&category=solana-ecosystem&sparkline=true&price_change_percentage=24h,7d
+     GET /coins/{id}  (detail panel: Solana contract address, links, description)
+   Optional demo key via localStorage -> x-cg-demo-api-key header.
+   Falls back to bundled sample snapshot (badged) when offline / rate-limited. */
+
+const API = "https://api.coingecko.com/api/v3";
+const STABLE = new Set(["usdt","usdc","usds","usde","usdg","usdy","pyusd","usyc","usd1","buidl","dai","fdusd","tusd","usdd","frax","lusd","eurc","usdh","uxd","cash","paxg","xaut","ousd","susde","usdgo","pstusdc","susdai","prime","ousg","reusd","apxusd","eurcv","nopal","apyusd","usdtb","usdcv"]);
+const $ = s => document.querySelector(s);
+const state = {
+  coins: [], view: "all", query: "", sort: "mcap", hideStable: true,
+  live: false, fetchedAt: null,
+  watch: new Set(JSON.parse(localStorage.getItem("lte_watchlist") || "[]")),
+};
+const apiKey = () => localStorage.getItem("lte_cg_key") || "";
+
+/* ---------- formatting ---------- */
+const fmtPrice = p => p == null ? "—" :
+  p >= 1000 ? "$" + p.toLocaleString(undefined,{maximumFractionDigits:2}) :
+  p >= 1 ? "$" + p.toFixed(3).replace(/0+$/,"").replace(/\.$/,"") :
+  p >= 0.01 ? "$" + p.toFixed(4) : "$" + p.toPrecision(3);
+const fmtBig = n => n == null ? "—" :
+  n >= 1e12 ? "$" + (n/1e12).toFixed(2) + "T" :
+  n >= 1e9 ? "$" + (n/1e9).toFixed(2) + "B" :
+  n >= 1e6 ? "$" + (n/1e6).toFixed(1) + "M" :
+  n >= 1e3 ? "$" + (n/1e3).toFixed(1) + "K" : "$" + n.toFixed(0);
+const fmtPct = (v,label) => {
+  if (v == null || isNaN(v)) return `<span class="flat">${label} —</span>`;
+  const cls = v > 0.05 ? "up" : v < -0.05 ? "down" : "flat";
+  const arrow = v > 0.05 ? "▲" : v < -0.05 ? "▼" : "•";
+  return `<span class="${cls}">${label} <b>${arrow} ${Math.abs(v).toFixed(2)}%</b></span>`;
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isGem = c => c.market_cap > 0 && c.market_cap < 5e8 &&
+  (c.price_change_percentage_7d_in_currency ?? 0) > 5 &&
+  (c.price_change_percentage_24h ?? 0) > 0 && !STABLE.has(c.symbol);
+
+/* ---------- data ---------- */
+async function cgFetch(path) {
+  const headers = { "accept": "application/json" };
+  if (apiKey()) headers["x-cg-demo-api-key"] = apiKey();
+  const res = await fetch(API + path, { headers });
+  if (!res.ok) throw new Error("CoinGecko HTTP " + res.status);
+  return res.json();
+}
+async function loadData() {
+  renderSkeletons();
+  try {
+    const data = await cgFetch("/coins/markets?vs_currency=usd&category=solana-ecosystem" +
+      "&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=24h,7d");
+    if (!Array.isArray(data) || !data.length) throw new Error("empty response");
+    state.coins = data.map(c => ({ ...c, sparkline: c.sparkline_in_7d?.price || [] }));
+    state.live = true; state.fetchedAt = new Date();
+  } catch (e) {
+    state.coins = (window.SAMPLE_DATA || []).slice();
+    state.live = false; state.fetchedAt = null;
+    toast("Live CoinGecko data unavailable (" + e.message + ") — showing bundled sample snapshot.");
+  }
+  renderBadge(); renderStats(); render();
+}
+function renderBadge() {
+  const b = $("#dataBadge");
+  b.classList.toggle("sample", !state.live);
+  $("#dataBadgeText").textContent = state.live
+    ? "Live · CoinGecko" + (apiKey() ? " (your key)" : "")
+    : "Sample data · captured " + (window.SAMPLE_CAPTURED_AT || "earlier");
+  $("#updatedAt").textContent = state.live && state.fetchedAt
+    ? "Updated " + state.fetchedAt.toLocaleTimeString() : "";
+}
+
+/* ---------- stats ---------- */
+function renderStats() {
+  const cs = state.coins.filter(c => !STABLE.has(c.symbol));
+  const totalMcap = state.coins.reduce((s,c) => s + (c.market_cap || 0), 0);
+  const gainers = cs.filter(c => (c.price_change_percentage_24h ?? 0) > 0).length;
+  const gems = state.coins.filter(isGem).length;
+  const top = [...cs].sort((a,b) => (b.price_change_percentage_24h ?? -1e9) - (a.price_change_percentage_24h ?? -1e9))[0];
+  $("#statsBar").innerHTML = [
+    ["Tokens tracked", state.coins.length, "Solana ecosystem, by market cap"],
+    ["Combined market cap", fmtBig(totalMcap), "incl. stablecoins"],
+    ["Green today", gainers + " / " + cs.length, "excl. stablecoins, 24h"],
+    ["💎 Hidden gems", gems, "small cap + 7d momentum"],
+    ["Top mover 24h", top ? esc(top.symbol.toUpperCase()) : "—",
+      top ? fmtPct(top.price_change_percentage_24h,"") .replace(/<[^>]+>/g,"") : ""],
+  ].map(([k,v,s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+}
+
+/* ---------- list ---------- */
+function visibleCoins() {
+  let cs = state.coins.slice();
+  if (state.hideStable) cs = cs.filter(c => !STABLE.has(c.symbol));
+  if (state.view === "gems") cs = cs.filter(isGem);
+  if (state.view === "watch") cs = cs.filter(c => state.watch.has(c.id));
+  if (state.query) {
+    const q = state.query.toLowerCase();
+    cs = cs.filter(c => c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q));
+  }
+  const by = {
+    mcap: (a,b) => (b.market_cap||0) - (a.market_cap||0),
+    gain24: (a,b) => (b.price_change_percentage_24h ?? -1e9) - (a.price_change_percentage_24h ?? -1e9),
+    gain7: (a,b) => (b.price_change_percentage_7d_in_currency ?? -1e9) - (a.price_change_percentage_7d_in_currency ?? -1e9),
+    volume: (a,b) => (b.total_volume||0) - (a.total_volume||0),
+    name: (a,b) => a.name.localeCompare(b.name),
+  };
+  cs.sort(state.view === "gainers" ? by.gain24 : by[state.sort]);
+  return cs;
+}
+function renderSkeletons() {
+  $("#grid").innerHTML = Array.from({length:12}, () => '<div class="skel"></div>').join("");
+  $("#resultLine").textContent = "Fetching Solana-ecosystem markets from CoinGecko…";
+}
+function render() {
+  const cs = visibleCoins();
+  const viewName = {all:"tokens",gems:"hidden gems",gainers:"tokens by 24h gain",watch:"watchlist tokens"}[state.view];
+  $("#resultLine").textContent = cs.length
+    ? `Showing ${cs.length} ${viewName}${state.query ? ` matching “${state.query}”` : ""}` +
+      (state.view === "gems" ? " — market cap under $500M, up over 7d and today" : "")
+    : "";
+  if (!cs.length) {
+    $("#grid").innerHTML = `<div class="empty"><div class="big">${state.view==="watch" ? "☆" : "🔭"}</div>
+      ${state.view==="watch" ? "Your watchlist is empty. Tap the ☆ on any token to pin it here."
+        : "Nothing matches. Try a different search or filter."}</div>`;
+    return;
+  }
+  $("#grid").innerHTML = cs.map(c => `
+    <article class="card" data-id="${esc(c.id)}" tabindex="0" aria-label="${esc(c.name)}">
+      <button class="star ${state.watch.has(c.id) ? "on" : ""}" data-star="${esc(c.id)}"
+        title="Toggle watchlist">${state.watch.has(c.id) ? "★" : "☆"}</button>
+      <div class="top">
+        <span class="iconwrap">${esc(c.symbol.slice(0,1).toUpperCase())}<img src="${esc(c.image)}" alt="" loading="lazy" onerror="this.remove()" onload="this.parentNode.childNodes[0].remove()"></span>
+        <div><div class="name">${esc(c.name)}</div><div class="sym">${esc(c.symbol)}</div></div>
+        ${c.market_cap_rank ? `<span class="rank">#${c.market_cap_rank}</span>` : ""}
+      </div>
+      <div class="price">${fmtPrice(c.current_price)}</div>
+      <div class="changes">${fmtPct(c.price_change_percentage_24h,"24h")}${fmtPct(c.price_change_percentage_7d_in_currency,"7d")}</div>
+      <canvas data-spark="${esc(c.id)}" width="480" height="104"></canvas>
+      <div class="meta"><span>Mkt cap <b>${fmtBig(c.market_cap)}</b></span><span>Vol 24h <b>${fmtBig(c.total_volume)}</b></span></div>
+      ${isGem(c) ? '<span class="gemtag">💎 Hidden gem</span>' : ""}
+    </article>`).join("");
+  document.querySelectorAll("canvas[data-spark]").forEach(cv => {
+    const c = state.coins.find(x => x.id === cv.dataset.spark);
+    drawSpark(cv, c?.sparkline || [], (c?.price_change_percentage_7d_in_currency ?? 0) >= 0);
+  });
+}
+function drawSpark(cv, pts, up, big=false) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  if (!pts || pts.length < 2) {
+    ctx.fillStyle = "#5f6c94"; ctx.font = "22px sans-serif";
+    ctx.fillText("no 7d chart", 8, H/2 + 7); return;
+  }
+  const min = Math.min(...pts), max = Math.max(...pts), span = (max - min) || 1;
+  const X = i => 4 + i * (W - 8) / (pts.length - 1);
+  const Y = v => H - 8 - (v - min) / span * (H - 16);
+  const col = up ? "#2ee6a8" : "#ff6b81";
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, up ? "rgba(46,230,168,.30)" : "rgba(255,107,129,.30)");
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.beginPath();
+  pts.forEach((v,i) => i ? ctx.lineTo(X(i),Y(v)) : ctx.moveTo(X(i),Y(v)));
+  ctx.lineTo(X(pts.length-1), H); ctx.lineTo(X(0), H); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath();
+  pts.forEach((v,i) => i ? ctx.lineTo(X(i),Y(v)) : ctx.moveTo(X(i),Y(v)));
+  ctx.strokeStyle = col; ctx.lineWidth = big ? 3.4 : 2.6; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(X(pts.length-1), Y(pts[pts.length-1]), big ? 5 : 4, 0, 7);
+  ctx.fillStyle = col; ctx.fill();
+}
+
+/* ---------- detail modal ---------- */
+async function openDetail(id) {
+  const c = state.coins.find(x => x.id === id);
+  if (!c) return;
+  const ov = $("#overlay"), m = $("#modal");
+  m.innerHTML = `
+    <div class="mhead">
+      <span class="iconwrap">${esc(c.symbol.slice(0,1).toUpperCase())}<img src="${esc(c.image)}" alt="" onerror="this.remove()" onload="this.parentNode.childNodes[0].remove()"></span>
+      <div><h2>${esc(c.name)}</h2><div class="sym" style="color:var(--faint);text-transform:uppercase">${esc(c.symbol)} · Solana ecosystem${c.market_cap_rank ? " · rank #" + c.market_cap_rank : ""}</div></div>
+      <button class="close" id="mClose" aria-label="Close">✕</button>
+    </div>
+    <div class="bigprice">${fmtPrice(c.current_price)}</div>
+    <div class="changes" style="font-size:15px">${fmtPct(c.price_change_percentage_24h,"24h")}${fmtPct(c.price_change_percentage_7d_in_currency,"7d")}</div>
+    <canvas id="mChart" width="1100" height="300"></canvas>
+    <div class="kv">
+      <div><div class="k">Market cap</div><div class="v">${fmtBig(c.market_cap)}</div></div>
+      <div><div class="k">Volume 24h</div><div class="v">${fmtBig(c.total_volume)}</div></div>
+      <div><div class="k">All-time high</div><div class="v">${fmtPrice(c.ath)}</div></div>
+      <div><div class="k">From ATH</div><div class="v">${c.ath_change_percentage != null ? c.ath_change_percentage.toFixed(1) + "%" : "—"}</div></div>
+      <div><div class="k">Circulating supply</div><div class="v">${c.circulating_supply ? Number(c.circulating_supply).toLocaleString(undefined,{maximumFractionDigits:0}) : "—"}</div></div>
+      <div><div class="k">Watchlist</div><div class="v"><button class="btn" id="mStar">${state.watch.has(c.id) ? "★ Watching" : "☆ Add to watchlist"}</button></div></div>
+    </div>
+    <div id="mExtra"></div>
+    <div class="links">
+      <a class="btn" target="_blank" rel="noopener" href="https://www.coingecko.com/en/coins/${esc(c.id)}">CoinGecko page ↗</a>
+      <a class="btn" target="_blank" rel="noopener" href="https://solscan.io/search?q=${encodeURIComponent(c.symbol)}">Find on Solscan ↗</a>
+    </div>`;
+  ov.classList.add("open");
+  drawSpark($("#mChart"), c.sparkline || [], (c.price_change_percentage_7d_in_currency ?? 0) >= 0, true);
+  $("#mClose").onclick = closeDetail;
+  $("#mStar").onclick = () => { toggleWatch(c.id); openDetail(id); };
+  if (state.live) {
+    try {
+      const d = await cgFetch(`/coins/${encodeURIComponent(id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false`);
+      const addr = d.platforms?.solana;
+      const desc = (d.description?.en || "").replace(/<[^>]+>/g,"").trim();
+      $("#mExtra").innerHTML = `
+        ${addr ? `<div class="kv"><div style="grid-column:1/-1"><div class="k">Solana contract address (on-chain)</div>
+          <div class="v addr">${esc(addr)} · <a target="_blank" rel="noopener" href="https://solscan.io/token/${esc(addr)}">view on Solscan ↗</a></div></div></div>` : ""}
+        ${desc ? `<p style="color:var(--muted);margin-top:16px">${esc(desc.slice(0,420))}${desc.length>420?"…":""}</p>` : ""}`;
+    } catch { /* detail extras are best-effort */ }
+  }
+}
+function closeDetail() { $("#overlay").classList.remove("open"); }
+$("#overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeDetail(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDetail(); });
+
+/* ---------- interactions ---------- */
+function toggleWatch(id) {
+  state.watch.has(id) ? state.watch.delete(id) : state.watch.add(id);
+  localStorage.setItem("lte_watchlist", JSON.stringify([...state.watch]));
+  render();
+}
+$("#grid").addEventListener("click", e => {
+  const star = e.target.closest("[data-star]");
+  if (star) { e.stopPropagation(); toggleWatch(star.dataset.star); return; }
+  const card = e.target.closest(".card");
+  if (card) openDetail(card.dataset.id);
+});
+$("#grid").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.classList.contains("card")) openDetail(e.target.dataset.id);
+});
+$("#tabs").addEventListener("click", e => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+  state.view = t.dataset.view; render();
+});
+$("#searchInput").addEventListener("input", e => { state.query = e.target.value.trim(); render(); });
+$("#sortSel").addEventListener("change", e => { state.sort = e.target.value; render(); });
+$("#hideStable").addEventListener("change", e => { state.hideStable = e.target.checked; render(); });
+$("#refreshBtn").addEventListener("click", loadData);
+$("#settingsBtn").addEventListener("click", () => {
+  $("#settingsPanel").classList.toggle("open");
+  $("#apiKeyInput").value = apiKey();
+});
+$("#saveKeyBtn").addEventListener("click", () => {
+  const v = $("#apiKeyInput").value.trim();
+  v ? localStorage.setItem("lte_cg_key", v) : localStorage.removeItem("lte_cg_key");
+  toast(v ? "API key saved locally. Reloading live data…" : "API key removed.");
+  loadData();
+});
+$("#clearKeyBtn").addEventListener("click", () => {
+  localStorage.removeItem("lte_cg_key"); $("#apiKeyInput").value = "";
+  toast("API key removed."); loadData();
+});
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 5200);
+}
+/* deep links: #gems / #gainers / #watch / #coin=<coingecko-id> */
+const hash = location.hash.replace("#","");
+if (["gems","gainers","watch"].includes(hash)) {
+  state.view = hash;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.view === hash));
+}
+loadData().then(() => {
+  if (hash.startsWith("coin=")) openDetail(decodeURIComponent(hash.slice(5)));
+});
+</script>
+</body>
+</html>
